@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>{{ subject }}</title>
+  <style>
+    body { font-family: -apple-system, Segoe UI, Helvetica, Arial, sans-serif;
+           background: #f6f7f9; color: #1f2328; margin: 0; padding: 24px; }
+    .wrap { max-width: 820px; margin: 0 auto; }
+    h1 { font-size: 20px; margin: 0 0 4px; }
+    .sub { color: #656d76; font-size: 13px; margin-bottom: 20px; }
+    .card { background: #fff; border: 1px solid #d0d7de; border-radius: 8px;
+            padding: 16px 18px; margin-bottom: 16px; }
+    .card h2 { font-size: 16px; margin: 0 0 10px; display: flex;
+               justify-content: space-between; align-items: baseline; }
+    .ticker { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .price { font-size: 18px; }
+    .up { color: #1a7f37; } .down { color: #cf222e; } .flat { color: #656d76; }
+    .section { margin-top: 12px; }
+    .section h3 { font-size: 13px; text-transform: uppercase; color: #656d76;
+                  letter-spacing: 0.04em; margin: 12px 0 6px; }
+    table { border-collapse: collapse; width: 100%; font-size: 13px; }
+    th, td { text-align: right; padding: 4px 8px; border-bottom: 1px solid #eaeef2; }
+    th:first-child, td:first-child { text-align: left; }
+    ul { margin: 0; padding-left: 18px; font-size: 13px; }
+    li { margin-bottom: 4px; }
+    .muted { color: #8b949e; font-size: 13px; font-style: italic; }
+    a { color: #0969da; text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .pt { display: flex; gap: 16px; font-size: 13px; flex-wrap: wrap; }
+    .pt div { min-width: 80px; }
+    .pt span { display: block; color: #656d76; font-size: 11px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>{{ subject_prefix }} {{ today }}</h1>
+    <div class="sub">Timezone: {{ timezone }} &middot; Generated {{ generated_at }}</div>
+
+    {% for item in items %}
+    {% set q = item.quote %}
+    <div class="card">
+      <h2>
+        <span><span class="ticker">{{ item.ticker }}</span> &middot; {{ item.name }}</span>
+        {% if q and q.pct_chg is not none %}
+          {% set cls = 'up' if q.pct_chg > 0 else ('down' if q.pct_chg < 0 else 'flat') %}
+          <span class="price {{ cls }}">
+            {{ "%.2f"|format(q.last_close) }}
+            ({{ "%+0.2f"|format(q.pct_chg) }}%)
+          </span>
+        {% endif %}
+      </h2>
+
+      <div class="section">
+        <h3>Quote</h3>
+        {% if q %}
+          <table>
+            <thead><tr><th>Date</th><th>Open</th><th>High</th><th>Low</th><th>Close</th><th>Volume</th></tr></thead>
+            <tbody>
+            {% for bar in q.recent %}
+              <tr>
+                <td>{{ bar.date }}</td>
+                <td>{{ "%.2f"|format(bar.open) }}</td>
+                <td>{{ "%.2f"|format(bar.high) }}</td>
+                <td>{{ "%.2f"|format(bar.low) }}</td>
+                <td>{{ "%.2f"|format(bar.close) }}</td>
+                <td>{{ "{:,}".format(bar.volume) if bar.volume else "-" }}</td>
+              </tr>
+            {% endfor %}
+            </tbody>
+          </table>
+        {% else %}
+          <div class="muted">No data</div>
+        {% endif %}
+      </div>
+
+      <div class="section">
+        <h3>News</h3>
+        {% if item.news %}
+          <ul>
+          {% for n in item.news %}
+            <li>
+              {% if n.url %}<a href="{{ n.url }}">{{ n.title }}</a>{% else %}{{ n.title }}{% endif %}
+              <span class="muted">&mdash; {{ n.source }} {{ n.datetime }}</span>
+            </li>
+          {% endfor %}
+          </ul>
+        {% else %}
+          <div class="muted">No data</div>
+        {% endif %}
+      </div>
+
+      <div class="section">
+        <h3>Analyst View</h3>
+        {% if item.research.price_target %}
+          {% set pt = item.research.price_target %}
+          <div class="pt">
+            <div><span>Current</span>{{ "%.2f"|format(pt.current) if pt.current else "-" }}</div>
+            <div><span>Mean</span>{{ "%.2f"|format(pt.mean) if pt.mean else "-" }}</div>
+            <div><span>Median</span>{{ "%.2f"|format(pt.median) if pt.median else "-" }}</div>
+            <div><span>Low</span>{{ "%.2f"|format(pt.low) if pt.low else "-" }}</div>
+            <div><span>High</span>{{ "%.2f"|format(pt.high) if pt.high else "-" }}</div>
+          </div>
+        {% endif %}
+        {% if item.research.recent_actions %}
+          <ul>
+          {% for a in item.research.recent_actions %}
+            <li>
+              <strong>{{ a.firm }}</strong>: {{ a.action or "-" }}
+              {% if a.from_grade or a.to_grade %}
+                ({{ a.from_grade or "-" }} &rarr; {{ a.to_grade or "-" }})
+              {% endif %}
+              <span class="muted">&mdash; {{ a.date }}</span>
+            </li>
+          {% endfor %}
+          </ul>
+        {% endif %}
+        {% if not item.research.price_target and not item.research.recent_actions %}
+          <div class="muted">No data</div>
+        {% endif %}
+      </div>
+
+      <div class="section">
+        <h3>Earnings</h3>
+        {% if item.earnings %}
+          {% set e = item.earnings %}
+          <div class="pt">
+            <div><span>Period</span>{{ e.latest_period or "-" }}</div>
+            <div><span>Revenue</span>{{ "{:,.0f}".format(e.revenue) if e.revenue else "-" }}</div>
+            <div><span>Net Income</span>{{ "{:,.0f}".format(e.net_income) if e.net_income else "-" }}</div>
+            <div><span>EPS</span>{{ "%.2f"|format(e.eps) if e.eps else "-" }}</div>
+            <div><span>Rev YoY</span>{{ "%+0.2f"|format(e.yoy_revenue) ~ "%" if e.yoy_revenue is not none else "-" }}</div>
+            <div><span>NI YoY</span>{{ "%+0.2f"|format(e.yoy_net_income) ~ "%" if e.yoy_net_income is not none else "-" }}</div>
+          </div>
+        {% else %}
+          <div class="muted">No data</div>
+        {% endif %}
+      </div>
+    </div>
+    {% endfor %}
+
+    <div class="sub">Sources: AkShare, Yahoo Finance (via yfinance).</div>
+  </div>
+</body>
+</html>

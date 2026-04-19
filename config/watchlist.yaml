@@ -1,0 +1,23 @@
+watchlist:
+  - ticker: "AAPL"
+    name: "Apple"
+  - ticker: "MSFT"
+    name: "Microsoft"
+  - ticker: "NVDA"
+    name: "NVIDIA"
+  - ticker: "TSLA"
+    name: "Tesla"
+  - ticker: "SPY"
+    name: "SPDR S&P 500 ETF"
+  - ticker: "QQQ"
+    name: "Invesco QQQ"
+
+lookback_days:
+  quotes: 5
+  news: 3
+  research: 30
+  earnings_quarters: 4
+
+delivery:
+  subject_prefix: "[US Morning Digest]"
+  timezone: "America/New_York"
